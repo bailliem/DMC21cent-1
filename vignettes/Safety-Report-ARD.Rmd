@@ -317,6 +317,66 @@ lab_spaghetti(
 
 ---
 
+# Publication-Ready Tables with gt and gtsummary
+
+The ARD approach integrates seamlessly with the pharmaverse ecosystem, including `gt` and `gtsummary` for publication-ready tables.
+
+## gt Table Output
+
+```{r gt-table, eval=requireNamespace("gt", quietly=TRUE)}
+# Create publication-ready gt table
+if (requireNamespace("gt", quietly = TRUE)) {
+  ard_to_gt(
+    ard_prop,
+    n_events = 12,
+    title = "Table 14.3.1: Adverse Events by Treatment Group",
+    subtitle = "Safety Analysis Set",
+    source_note = "Note: Risk difference = Treatment - Placebo. Positive values indicate higher incidence in treatment."
+  )
+}
+```
+
+## gtsummary-Style Table
+
+```{r gtsummary-table, eval=requireNamespace("gt", quietly=TRUE)}
+# Create gtsummary-style table
+if (requireNamespace("gt", quietly = TRUE)) {
+  ard_to_gtsummary(ard_prop, n_events = 10)
+}
+```
+
+## High-Level Summary Function
+
+For quick analysis, use `tbl_ae_summary()` which combines ARD generation and table creation:
+```{r tbl-summary, eval=requireNamespace("gt", quietly=TRUE)}
+if (requireNamespace("gt", quietly = TRUE)) {
+  tbl_ae_summary(
+    adae = adae,
+    adsl = adsl,
+    n_events = 10,
+    output = "gt"
+  )
+}
+```
+
+## cards-Compatible Output
+
+For integration with the broader pharmaverse ecosystem, convert to cards format:
+
+```{r cards-output}
+cards_ard <- ard_to_cards(ard_prop)
+
+# View structure
+cards_ard %>%
+  filter(variable_level == "DIARRHOEA") %>%
+  select(group1_level, stat_name, stat_label, stat) %>%
+  head(10) %>%
+  kbl(caption = "cards-Compatible ARD Format") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+---
+
 # Summary and Conclusions
 
 ## Key Safety Findings

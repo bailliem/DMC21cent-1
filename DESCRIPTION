@@ -42,7 +42,10 @@ Imports:
     purrr,
     scales,
     stats
-Suggests: 
+Suggests:
     knitr,
-    rmarkdown
+    rmarkdown,
+    gt,
+    gtsummary,
+    cards
 VignetteBuilder: knitr
