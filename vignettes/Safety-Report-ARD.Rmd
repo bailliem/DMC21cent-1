@@ -1,0 +1,365 @@
+---
+title: "Professional Safety Report Using ARD"
+subtitle: "Analysis Results Dataset Approach for DMC Reporting"
+author: "DMC21cent Package"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_document:
+    df_print: paged
+    theme: flatly
+    highlight: tango
+    toc: yes
+    toc_depth: 3
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
+    code_folding: hide
+    number_sections: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  echo = TRUE,
+  eval = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.width = 10,
+  fig.height = 6,
+  dpi = 100,
+  comment = "#>"
+)
+library(dplyr)
+library(ggplot2)
+library(tidyr)
+library(kableExtra)
+devtools::load_all()
+```
+
+# Executive Summary
+
+This safety report demonstrates the use of **Analysis Results Datasets (ARD)** for clinical trial safety reporting. The ARD approach provides:
+- Standardized, tidy data structures for statistical results
+- Reproducible and auditable analysis pipelines
+- Separation of data analysis from presentation
+- Interoperability with modern reporting frameworks
+
+**Study**: CDISC Pilot Study - Phase 3
+**Treatment**: Xanomeline High Dose vs. Placebo
+**Population**: Safety Analysis Set (N=`r nrow(adsl %>% filter(SAFFL == "Y"))`)
+
+---
+
+# Introduction to ARD
+
+## What is an Analysis Results Dataset?
+The Analysis Results Dataset (ARD) is a standardized data structure for storing statistical analysis results. Key features include:
+
+1. **Tidy format**: One row per statistic per variable level
+2. **Metadata-rich**: Includes labels, formatting, and context
+3. **Reproducible**: Complete audit trail from data to results
+4. **Interoperable**: Works with multiple visualization and table packages
+
+## ARD Structure
+
+An ARD contains the following core columns:
+
+| Column | Description |
+|--------|-------------|
+| `group1` | Grouping variable name (e.g., treatment) |
+| `group1_level` | Level of grouping variable |
+| `variable` | Analysis variable name |
+| `variable_level` | Specific value being analyzed |
+| `stat_name` | Name of the statistic |
+| `stat_label` | Human-readable label |
+| `stat` | Numeric value |
+| `stat_fmt` | Formatted string value |
+| `context` | Analysis context identifier |
+
+---
+
+# Safety Analysis Using ARD
+
+## Generating the ARD
+
+First, we generate the Analysis Results Dataset for adverse events using the proportion method:
+
+```{r generate-ard}
+# Generate ARD with proportion-based statistics
+ard_prop <- ard_safety(
+  adae = adae,
+  adsl = adsl,
+  by_var = "TRT01A",
+  event_var = "AEDECOD",
+  method = "proportion",
+  conf_level = 0.95
+)
+
+# Display structure
+print(ard_prop)
+```
+
+## Exploring the ARD
+
+The ARD contains multiple types of statistics organized by context:
+
+```{r explore-ard}
+# Summary of statistics available
+ard_prop %>%
+  group_by(context, stat_name) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  arrange(context, stat_name) %>%
+  kbl(caption = "Statistics Available in ARD") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+### Treatment-Specific Results
+
+```{r ard-by-treatment}
+# View sample of treatment-specific results
+ard_prop %>%
+  filter(context == "ard_safety") %>%
+  filter(variable_level %in% c("DIARRHOEA", "NAUSEA", "VOMITING")) %>%
+  select(group1_level, variable_level, stat_name, stat_fmt) %>%
+  pivot_wider(names_from = stat_name, values_from = stat_fmt) %>%
+  kbl(caption = "Sample Treatment-Specific Results") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+### Comparative Results
+
+```{r ard-comparative}
+# View comparative statistics
+ard_prop %>%
+  filter(context == "ard_safety_comparative") %>%
+  filter(variable_level %in% c("DIARRHOEA", "NAUSEA", "VOMITING")) %>%
+  select(variable_level, stat_name, stat_fmt) %>%
+  pivot_wider(names_from = stat_name, values_from = stat_fmt) %>%
+  kbl(caption = "Sample Comparative Statistics") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+---
+
+# Adverse Event Summary Tables
+
+## Full Safety Table
+
+```{r ae-table, fig.width=10}
+# Generate formatted table
+ard_table(ard_prop, n_events = 15, order_by = "risk_diff", format = "kable")
+```
+
+---
+
+# Safety Visualizations from ARD
+
+## Risk Difference Forest Plot
+
+The risk difference forest plot shows the absolute difference in event rates between treatment groups:
+
+```{r forest-rd, fig.height=8}
+ard_plot(
+  ard_prop,
+  kind = "forest_rd",
+  n_events = 15,
+  order_by = "risk_diff",
+  title = "Adverse Event Risk Differences",
+  subtitle = "Xanomeline High Dose vs. Placebo, Safety Analysis Set",
+  caption = "Risk difference with 95% confidence intervals. Events ordered by absolute risk difference.",
+  base_size = 11
+)
+```
+
+**Interpretation**:
+
+- Points to the **right** of zero indicate higher incidence in the treatment group (potential safety signal)
+- Points to the **left** of zero indicate lower incidence in the treatment group
+- Error bars crossing zero suggest the difference is not statistically significant
+
+## Dot Plot Comparison
+
+The dot plot provides a direct comparison of incidence rates:
+
+```{r dotplot, fig.height=8}
+ard_plot(
+  ard_prop,
+  kind = "dotplot",
+  n_events = 15,
+  title = "Adverse Event Incidence Comparison",
+  subtitle = "Treatment vs. Placebo",
+  base_size = 11,
+  color_palette = c("Xanomeline High Dose" = "#E64B35", "Placebo" = "#4DBBD5")
+)
+```
+
+## Butterfly Plot
+
+The butterfly plot shows incidence rates for both groups side-by-side:
+
+```{r butterfly, fig.height=8}
+ard_plot(
+  ard_prop,
+  kind = "butterfly",
+  n_events = 15,
+  title = "Adverse Event Incidence by Treatment Group",
+  subtitle = "Butterfly Plot - Safety Analysis Set",
+  base_size = 11,
+  color_palette = c("Xanomeline High Dose" = "#E64B35", "Placebo" = "#4DBBD5")
+)
+```
+
+---
+
+# Time-to-Event Analysis (Cox Regression)
+
+For a more sophisticated analysis accounting for time-to-event, we can generate an ARD using Cox proportional hazards regression:
+
+```{r ard-coxph}
+# Generate ARD with Cox PH method
+ard_cox <- ard_safety(
+  adae = adae,
+  adsl = adsl,
+  by_var = "TRT01A",
+  event_var = "AEDECOD",
+  method = "coxph",
+  conf_level = 0.95
+)
+
+# View structure
+ard_cox %>%
+  filter(stat_name %in% c("hazard_ratio", "p_value", "adj_p_value")) %>%
+  select(variable_level, stat_name, stat_fmt) %>%
+  pivot_wider(names_from = stat_name, values_from = stat_fmt) %>%
+  arrange(as.numeric(gsub("<", "", p_value))) %>%
+  head(15) %>%
+  kbl(caption = "Top 15 Adverse Events by P-value (Cox Regression)") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+## Hazard Ratio Forest Plot
+
+```{r forest-hr, fig.height=8}
+ard_plot(
+  ard_cox,
+  kind = "forest_hr",
+  n_events = 15,
+  title = "Adverse Event Hazard Ratios",
+  subtitle = "From Cox Proportional Hazards Regression",
+  caption = "Hazard ratios with 95% confidence intervals. HR > 1 indicates higher risk with treatment.",
+  base_size = 11
+)
+```
+
+**Interpretation**:
+
+- **HR > 1**: Treatment associated with higher hazard (faster time to event)
+- **HR < 1**: Treatment associated with lower hazard (slower time to event)
+- **HR = 1**: No difference between groups
+
+---
+
+# Combining with Existing Analyses
+
+The ARD approach integrates seamlessly with existing package functions:
+
+## Traditional Volcano Plot
+
+```{r volcano}
+ae_summary(
+  adae = adae,
+  adsl = adsl,
+  kind = "volcano_pval",
+  title = "Safety Signal Detection",
+  subtitle = "Volcano Plot - Hazard Ratio vs. P-value",
+  caption = "FDR-adjusted p-values shown"
+)
+```
+
+## Traditional Rate Plot
+
+```{r rate-plot, fig.height=8}
+ae_summary(
+  adae = adae,
+  adsl = adsl,
+  kind = "rate",
+  reord_type_rateplot = "diff",
+  title = "Adverse Event Incidence Rates",
+  subtitle = "Traditional Rate Plot"
+)
+```
+
+---
+
+# Laboratory Safety Summary
+
+## Lab Abnormality Analysis
+
+```{r lab-box}
+lab_summary(
+  adlb = adlbc,
+  kind = "box",
+  param_filter = "Alanine Aminotransferase (U/L)",
+  selected_visit = c("Baseline", "Week 2", "Week 4", "Week 6", "Week 8", "End of Treatment"),
+  title = "ALT Values by Visit and Treatment"
+)
+```
+
+## Individual Patient Trajectories
+
+```{r lab-spaghetti}
+lab_spaghetti(
+  adlb = adlbc,
+  param_filter = "Bilirubin (umol/L)",
+  selected_visit = c("Baseline", "Week 2", "Week 4", "Week 6", "Week 8", "End of Treatment")
+)
+```
+
+---
+
+# Summary and Conclusions
+
+## Key Safety Findings
+
+Based on the ARD analysis:
+
+```{r summary-table}
+# Top safety signals
+ard_prop %>%
+  filter(context == "ard_safety_comparative", stat_name == "risk_diff") %>%
+  arrange(desc(abs(stat))) %>%
+  head(5) %>%
+  mutate(
+    Direction = if_else(stat > 0, "Higher in Treatment", "Lower in Treatment"),
+    variable_level = stringr::str_to_title(variable_level)
+  ) %>%
+  select(`Adverse Event` = variable_level,
+         `Risk Difference` = stat_fmt,
+         Direction) %>%
+  kbl(caption = "Top 5 Safety Signals by Absolute Risk Difference") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+## Benefits of the ARD Approach
+
+1. **Reproducibility**: All results stored in standardized format
+2. **Traceability**: Clear audit trail from data to results
+3. **Flexibility**: Multiple visualizations from single ARD
+4. **Interoperability**: Compatible with pharmaverse ecosystem
+5. **Efficiency**: Generate once, visualize many ways
+
+---
+
+# Appendix: ARD Specification
+
+## Complete ARD Structure
+
+```{r ard-structure}
+str(ard_prop)
+```
+
+## Session Information
+
+```{r session-info}
+sessionInfo()
+```
