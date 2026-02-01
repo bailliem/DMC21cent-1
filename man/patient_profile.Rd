@@ -14,7 +14,7 @@ patient_profile(
   height_ae = 250,
   order_servere_ae = c("MILD", "MODERATE", "SEVERE"),
   color_ae = sample_colors[c("Blue Light", "Apricot", "Red")],
-  color_cm = sample_colors[c("Purple")],
+  color_cm = "#911EB4",
   str_wrap_ae_cm = 25,
   params_lab = c("Alanine Aminotransferase (U/L)", "Aspartate Aminotransferase (U/L)",
     "Bilirubin (umol/L)"),

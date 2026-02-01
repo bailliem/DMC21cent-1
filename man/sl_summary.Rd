@@ -15,6 +15,7 @@ sl_summary(
   relevel_vec = list(NULL),
   breaks_vec = list(NULL),
   base_size = 18,
+  digits = 0,
   ...
 )
 }
@@ -46,6 +47,8 @@ For controlling the number of columns, check `ncol`}
 \item{ncol}{numeric. If `show_plots` is `TRUE`, `ncol` controls the number of column. Default is 1.}
 
 \item{breaks_vec}{A list of vectors that breaks the x axis of plots.}
+
+\item{digits}{integer indicating the number of decimal places to be used. Default is `0`.}
 
 \item{relevel_list}{A list of vectors that applies a relevel on the `var` levels. It affect the order
 of stacked bar plots. It only affects `bar_stack` kinds.}

@@ -10,6 +10,8 @@ lab_summary(
   param_filter,
   title = NULL,
   shift_breaks_vec = NULL,
+  shift_alpha = 0.5,
+  shift_size = 3,
   selected_visit = c("Baseline", "Week 2", "Week 4", "Week 6", "Week 8",
     "End of Treatment")
 )
@@ -24,6 +26,10 @@ lab_summary(
 \item{title}{the main title of the plot.}
 
 \item{shift_breaks_vec}{the break x & y axis for shift plot.}
+
+\item{shift_alpha}{the opacity of the shift plot dots}
+
+\item{shift_size}{the size of the shift plot dots}
 
 \item{selected_visit}{Vector of characters. The filtration on `AVISIT` variable.}
 }
